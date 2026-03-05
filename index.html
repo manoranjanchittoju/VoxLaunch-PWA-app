@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#050508">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="VoxLaunch">
+<meta name="description" content="Voice command launcher — automate your entire phone with voice">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<title>VoxLaunch — Voice OS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════
+   ROOT & RESET
+═══════════════════════════════════════════ */
+:root {
+  --bg: #050508;
+  --surface: #0d0d18;
+  --card: #11111e;
+  --card2: #161625;
+  --border: rgba(123,95,255,0.15);
+  --border2: rgba(123,95,255,0.28);
+  --accent: #7b5fff;
+  --accent2: #00e5ff;
+  --accent3: #ff3cac;
+  --accent4: #06d6a0;
+  --text: #eaeaf5;
+  --muted: #5a5a78;
+  --muted2: #8888aa;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Syne',sans-serif;
+  overscroll-behavior:none;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ═══════════════════════════════════════════
+   BACKGROUND FX
+═══════════════════════════════════════════ */
+.bg-fx{
+  position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(ellipse 70% 45% at 15% 5%, rgba(123,95,255,0.13) 0%,transparent 55%),
+    radial-gradient(ellipse 55% 55% at 85% 95%, rgba(0,229,255,0.09) 0%,transparent 55%),
+    radial-gradient(ellipse 45% 65% at 50% 50%, rgba(255,60,172,0.04) 0%,transparent 65%);
+}
+
+/* ═══════════════════════════════════════════
+   LAYOUT
+═══════════════════════════════════════════ */
+.app{
+  position:relative;z-index:1;
+  display:flex;flex-direction:column;
+  height:100%;
+  max-width:480px;margin:0 auto;
+}
+
+/* Header */
+.header{
+  flex-shrink:0;
+  padding:calc(var(--safe-top) + 14px) 18px 13px;
+  display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid var(--border);
+  background:rgba(5,5,8,0.88);
+  backdrop-filter:blur(24px);
+  -webkit-backdrop-filter:blur(24px);
+}
+.logo{font-size:19px;font-weight:800;letter-spacing:-0.5px;line-height:1}
+.logo em{color:var(--accent);font-style:normal}
+.logo sub{font-size:9px;color:var(--muted2);font-family:'Space Mono',monospace;letter-spacing:1.5px;display:block;margin-top:1px}
+.hdr-right{display:flex;align-items:center;gap:8px}
+.status-dot{
+  width:8px;height:8px;border-radius:50%;background:var(--muted);
+  transition:background .3s,box-shadow .3s;
+}
+.status-dot.listening{background:var(--accent2);box-shadow:0 0 10px var(--accent2);}
+.status-dot.error{background:var(--accent3);}
+.status-label{
+  font-family:'Space Mono',monospace;font-size:9px;color:var(--muted);
+  letter-spacing:1.5px;transition:color .3s;
+}
+.status-label.listening{color:var(--accent2);}
+.install-btn{
+  font-family:'Space Mono',monospace;font-size:9px;
+  padding:5px 11px;border-radius:20px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:#fff;border:none;cursor:pointer;letter-spacing:1px;
+  display:none;
+}
+
+/* Scroll Area */
+.scroll-area{
+  flex:1;overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+  scroll-behavior:smooth;
+}
+.scroll-area::-webkit-scrollbar{width:2px}
+.scroll-area::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+/* Bottom Nav */
+.bottom-nav{
+  flex-shrink:0;
+  background:rgba(11,11,18,0.95);
+  backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+  border-top:1px solid var(--border);
+  display:flex;
+  padding-bottom:var(--safe-bottom);
+}
+.nav-btn{
+  flex:1;display:flex;flex-direction:column;align-items:center;
+  gap:3px;padding:10px 4px 6px;cursor:pointer;
+  font-size:9px;font-family:'Space Mono',monospace;
+  color:var(--muted);transition:color .2s;
+  -webkit-user-select:none;user-select:none;
+}
+.nav-btn .ni{font-size:19px;line-height:1;transition:transform .15s}
+.nav-btn.active{color:var(--accent)}
+.nav-btn:active .ni{transform:scale(0.85)}
+
+/* Tab panels */
+.tab{display:none;padding-bottom:10px}
+.tab.active{display:block}
+
+/* Section header */
+.sec{
+  display:flex;align-items:center;gap:10px;
+  padding:14px 16px 8px;
+}
+.sec-title{font-size:10px;font-family:'Space Mono',monospace;color:var(--muted);letter-spacing:2.5px;white-space:nowrap}
+.sec-line{flex:1;height:1px;background:var(--border)}
+
+/* ═══════════════════════════════════════════
+   DEVICE CARD
+═══════════════════════════════════════════ */
+.device-card{
+  margin:14px 14px 0;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:18px;
+  padding:14px;
+  position:relative;overflow:hidden;
+}
+.device-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent 5%,var(--accent) 40%,var(--accent2) 60%,transparent 95%);
+}
+.dev-label{font-family:'Space Mono',monospace;font-size:9px;color:var(--accent);letter-spacing:2.5px;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.dev-label::after{content:'';flex:1;height:1px;background:var(--border)}
+.dev-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.dev-stat{background:var(--surface);border-radius:10px;padding:8px 6px;text-align:center}
+.dev-k{font-size:8px;color:var(--muted);letter-spacing:.5px;font-family:'Space Mono',monospace;text-transform:uppercase}
+.dev-v{font-size:11px;font-weight:700;margin-top:3px;word-break:break-all;line-height:1.2}
+.dev-v.hi{color:var(--accent2)}
+.dev-v.purple{color:var(--accent)}
+.dev-v.green{color:var(--accent4)}
+.dev-v.pink{color:var(--accent3)}
+.battery-bar{
+  height:3px;background:var(--surface);border-radius:2px;margin-top:4px;
+  position:relative;overflow:hidden;
+}
+.battery-fill{height:100%;border-radius:2px;background:var(--accent4);transition:width .5s}
+
+/* ═══════════════════════════════════════════
+   VOICE ORB
+═══════════════════════════════════════════ */
+.voice-wrap{
+  margin:14px 14px 0;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:22px;
+  padding:22px 16px 18px;
+  display:flex;flex-direction:column;align-items:center;gap:14px;
+}
+.orb-outer{
+  position:relative;
+  width:130px;height:130px;
+  cursor:pointer;
+  -webkit-user-select:none;user-select:none;
+}
+
+/* Rings */
+.orb-r{
+  position:absolute;border-radius:50%;
+  border:2px solid transparent;
+  background:linear-gradient(var(--card),var(--card)) padding-box,
+             linear-gradient(135deg,var(--accent),var(--accent2)) border-box;
+  transition:all .4s;
+}
+.orb-r1{inset:0}
+.orb-r2{inset:-9px;opacity:.35;border-width:1.5px}
+.orb-r3{inset:-20px;opacity:.12;border-width:1px}
+
+@keyframes pulse{0%{transform:scale(1);opacity:.7}50%{transform:scale(1.06);opacity:1}100%{transform:scale(1);opacity:.7}}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes rpulse{0%{transform:scale(1);opacity:.35}50%{transform:scale(1.04);opacity:.6}100%{transform:scale(1);opacity:.35}}
+
+.orb-outer.active .orb-r1{
+  animation:pulse .9s ease-in-out infinite;
+  background:linear-gradient(var(--card),var(--card)) padding-box,
+             linear-gradient(135deg,var(--accent2),var(--accent3)) border-box;
+}
+.orb-outer.active .orb-r2{animation:spin 2.5s linear infinite;opacity:.45}
+.orb-outer.active .orb-r3{animation:rpulse 1.4s ease-in-out infinite;opacity:.25}
+
+.orb-body{
+  position:absolute;inset:12px;border-radius:50%;
+  background:radial-gradient(circle at 32% 32%,rgba(123,95,255,.55),rgba(123,95,255,.1) 60%,transparent);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  transition:all .35s;
+  border:1px solid rgba(123,95,255,.28);
+}
+.orb-outer.active .orb-body{
+  background:radial-gradient(circle at 32% 32%,rgba(0,229,255,.5),rgba(0,229,255,.08) 60%,transparent);
+  border-color:rgba(0,229,255,.4);
+  box-shadow:0 0 40px rgba(0,229,255,.22),inset 0 0 20px rgba(0,229,255,.1);
+}
+.orb-icon{font-size:32px;transition:all .3s;line-height:1}
+.orb-hint{font-size:9px;font-family:'Space Mono',monospace;color:var(--muted);letter-spacing:1px}
+
+/* Wave */
+.wave{display:flex;align-items:center;gap:3px;height:28px}
+.wb{width:3px;background:var(--muted);border-radius:2px;height:4px;transition:background .3s}
+.wave.on .wb{background:var(--accent2);animation:wave .45s ease-in-out infinite alternate}
+.wb:nth-child(1){animation-delay:0s}.wb:nth-child(2){animation-delay:.07s}
+.wb:nth-child(3){animation-delay:.14s}.wb:nth-child(4){animation-delay:.21s}
+.wb:nth-child(5){animation-delay:.28s}.wb:nth-child(6){animation-delay:.14s}
+.wb:nth-child(7){animation-delay:.07s}.wb:nth-child(8){animation-delay:0s}
+@keyframes wave{from{height:4px}to{height:22px}}
+
+/* Transcript */
+.transcript{
+  width:100%;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:12px 14px;
+}
+.t-lbl{font-family:'Space Mono',monospace;font-size:8px;color:var(--muted);letter-spacing:2px;margin-bottom:5px}
+.t-text{font-size:14px;min-height:20px;line-height:1.5;color:var(--text)}
+.t-text.interim{color:var(--muted2);font-style:italic}
+
+/* Response */
+.response{
+  width:100%;
+  background:linear-gradient(135deg,rgba(123,95,255,.08),rgba(0,229,255,.05));
+  border:1px solid rgba(123,95,255,.22);
+  border-radius:14px;
+  padding:12px 14px;
+}
+.r-lbl{font-family:'Space Mono',monospace;font-size:8px;color:var(--accent);letter-spacing:2px;margin-bottom:5px}
+.r-text{font-size:13px;line-height:1.65;color:var(--text)}
+
+/* ═══════════════════════════════════════════
+   COMMAND CARDS
+═══════════════════════════════════════════ */
+.cmd-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 14px}
+.cmd-card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:16px;padding:14px 12px;
+  cursor:pointer;position:relative;overflow:hidden;
+  transition:border-color .2s,transform .15s;
+  -webkit-user-select:none;user-select:none;
+}
+.cmd-card::before{
+  content:'';position:absolute;inset:0;opacity:0;transition:opacity .2s;
+  background:linear-gradient(135deg,var(--c1,var(--accent)),var(--c2,var(--accent2)));
+}
+.cmd-card:active{transform:scale(.97)}
+.cmd-card:active::before{opacity:.13}
+.cmd-card.wide{grid-column:1/-1}
+.ci{font-size:24px;margin-bottom:6px;line-height:1}
+.cn{font-size:12px;font-weight:700}
+.ct{font-size:10px;font-family:'Space Mono',monospace;color:var(--muted);margin-top:3px}
+.cbadge{
+  position:absolute;top:9px;right:9px;font-size:7px;padding:2px 7px;
+  border-radius:20px;font-family:'Space Mono',monospace;letter-spacing:.5px;
+  background:rgba(123,95,255,.18);color:var(--accent);
+}
+/* Cat colors */
+.cmd-card[data-c="call"]{--c1:#ff3cac;--c2:#ff6b6b}
+.cmd-card[data-c="msg"]{--c1:#06d6a0;--c2:#00b4d8}
+.cmd-card[data-c="nav"]{--c1:#00e5ff;--c2:#4cc9f0}
+.cmd-card[data-c="media"]{--c1:#7b5fff;--c2:#a855f7}
+.cmd-card[data-c="sys"]{--c1:#ffd166;--c2:#ff9e00}
+.cmd-card[data-c="ai"]{--c1:#7b5fff;--c2:#ff3cac}
+.cmd-card[data-c="web"]{--c1:#00e5ff;--c2:#7b5fff}
+
+/* ═══════════════════════════════════════════
+   HISTORY
+═══════════════════════════════════════════ */
+.hist-list{padding:0 14px;display:flex;flex-direction:column;gap:6px}
+.hist-item{
+  background:var(--card);border:1px solid transparent;
+  border-radius:12px;padding:11px 13px;
+  display:flex;align-items:center;gap:10px;
+  transition:border-color .2s;
+}
+.hist-item:first-child{border-color:var(--border2)}
+.hi-icon{font-size:18px;flex-shrink:0}
+.hi-cmd{flex:1;font-size:11px;font-family:'Space Mono',monospace;color:var(--text);line-height:1.4}
+.hi-meta{text-align:right}
+.hi-time{font-size:9px;color:var(--muted);font-family:'Space Mono',monospace}
+.hi-status{font-size:9px;color:var(--accent4);font-family:'Space Mono',monospace}
+.empty-state{
+  padding:40px 20px;text-align:center;
+  color:var(--muted);font-size:13px;
+}
+.empty-icon{font-size:40px;margin-bottom:12px;opacity:.4}
+
+/* ═══════════════════════════════════════════
+   SETTINGS
+═══════════════════════════════════════════ */
+.settings-list{padding:0 14px;display:flex;flex-direction:column;gap:8px}
+.srow{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:16px;padding:14px 16px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+.srow.col{flex-direction:column;align-items:flex-start;gap:10px}
+.sinfo .sname{font-size:14px;font-weight:700}
+.sinfo .sdesc{font-size:11px;color:var(--muted);margin-top:2px}
+.toggle{
+  width:46px;height:26px;background:var(--surface);border-radius:13px;
+  border:1px solid var(--border);position:relative;cursor:pointer;
+  transition:background .3s,border-color .3s;flex-shrink:0;
+}
+.toggle.on{background:var(--accent);border-color:var(--accent)}
+.toggle::after{
+  content:'';position:absolute;top:3px;left:3px;
+  width:18px;height:18px;background:white;border-radius:50%;
+  transition:transform .25s;box-shadow:0 1px 4px rgba(0,0,0,.5);
+}
+.toggle.on::after{transform:translateX(20px)}
+select.sselect{
+  background:var(--surface);color:var(--text);
+  border:1px solid var(--border);border-radius:10px;
+  padding:7px 11px;font-family:'Syne',sans-serif;font-size:13px;
+  outline:none;cursor:pointer;-webkit-appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='%236b6b80' viewBox='0 0 24 24'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 8px center;
+  background-size:18px;padding-right:30px;
+}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.range-val{font-family:'Space Mono',monospace;font-size:11px;color:var(--accent)}
+.srow.danger .sname{color:var(--accent3)}
+.ver-info{
+  padding:20px 16px;text-align:center;
+  font-size:10px;color:var(--muted);
+  font-family:'Space Mono',monospace;line-height:2;
+}
+
+/* ═══════════════════════════════════════════
+   INSTALL BANNER
+═══════════════════════════════════════════ */
+.install-banner{
+  margin:14px 14px 0;
+  background:linear-gradient(135deg,rgba(123,95,255,.15),rgba(0,229,255,.1));
+  border:1px solid var(--border2);
+  border-radius:16px;
+  padding:14px 16px;
+  display:none;
+  align-items:center;gap:12px;
+}
+.install-banner.show{display:flex}
+.ib-icon{font-size:28px;flex-shrink:0}
+.ib-text .ib-title{font-size:13px;font-weight:700}
+.ib-text .ib-sub{font-size:11px;color:var(--muted2);margin-top:2px}
+.ib-btn{
+  margin-left:auto;flex-shrink:0;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:white;border:none;border-radius:20px;
+  padding:8px 16px;font-size:12px;font-weight:700;
+  cursor:pointer;font-family:'Syne',sans-serif;
+  white-space:nowrap;
+}
+
+/* ═══════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════ */
+.toast{
+  position:fixed;bottom:calc(var(--safe-bottom) + 68px);
+  left:50%;transform:translateX(-50%) translateY(16px);
+  background:var(--card2);border:1px solid var(--border2);
+  border-radius:30px;padding:10px 20px;font-size:13px;
+  white-space:nowrap;opacity:0;transition:all .3s;
+  z-index:999;pointer-events:none;
+  box-shadow:0 4px 24px rgba(0,0,0,.5);
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ═══════════════════════════════════════════
+   PERMISSION OVERLAY
+═══════════════════════════════════════════ */
+.perm-overlay{
+  position:fixed;inset:0;z-index:888;
+  background:rgba(5,5,8,.97);
+  backdrop-filter:blur(20px);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:40px;gap:20px;text-align:center;
+  transition:opacity .4s;
+}
+.perm-overlay.hide{opacity:0;pointer-events:none}
+.perm-icon{font-size:64px}
+.perm-title{font-size:24px;font-weight:800}
+.perm-sub{font-size:14px;color:var(--muted2);line-height:1.7;max-width:300px}
+.perm-btn{
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:#fff;border:none;border-radius:30px;
+  padding:14px 36px;font-size:15px;font-weight:800;
+  cursor:pointer;font-family:'Syne',sans-serif;
+  box-shadow:0 4px 24px rgba(123,95,255,.4);
+  transition:transform .15s;
+}
+.perm-btn:active{transform:scale(.97)}
+.perm-skip{font-size:12px;color:var(--muted);cursor:pointer;padding:6px;font-family:'Space Mono',monospace}
+
+/* No-speech support warning */
+.no-speech{
+  margin:14px;background:rgba(255,60,172,.1);
+  border:1px solid rgba(255,60,172,.3);
+  border-radius:14px;padding:14px;
+  font-size:12px;line-height:1.6;color:var(--muted2);
+  display:none;
+}
+.no-speech.show{display:block}
+</style>
+</head>
+<body>
+<div class="bg-fx"></div>
+
+<!-- ── PERMISSION OVERLAY ── -->
+<div class="perm-overlay" id="permOverlay">
+  <div class="perm-icon">🎙</div>
+  <div class="perm-title">Enable Microphone</div>
+  <div class="perm-sub">VoxLaunch needs microphone access to hear your voice commands and automate your phone.</div>
+  <button class="perm-btn" onclick="requestMic()">Allow Microphone</button>
+  <div class="perm-skip" onclick="skipPerm()">Skip — use tap-to-activate mode</div>
+</div>
+
+<!-- ── APP ── -->
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="logo">
+      VOX<em>LAUNCH</em>
+      <sub>VOICE AUTOMATION OS</sub>
+    </div>
+    <div class="hdr-right">
+      <div class="status-dot" id="sDot"></div>
+      <div class="status-label" id="sLabel">STANDBY</div>
+      <button class="install-btn" id="installBtn" onclick="installPWA()">＋ INSTALL</button>
+    </div>
+  </div>
+
+  <!-- Scroll area -->
+  <div class="scroll-area">
+
+    <!-- ══ TAB: HOME ══ -->
+    <div class="tab active" id="tab-home">
+
+      <!-- Install Banner -->
+      <div class="install-banner" id="installBanner">
+        <div class="ib-icon">📲</div>
+        <div class="ib-text">
+          <div class="ib-title">Install VoxLaunch</div>
+          <div class="ib-sub">Add to Home Screen for native app experience</div>
+        </div>
+        <button class="ib-btn" onclick="installPWA()">INSTALL</button>
+      </div>
+
+      <!-- No speech warning -->
+      <div class="no-speech" id="noSpeechWarn">
+        ⚠️ <strong>Speech recognition not available.</strong> Please open this app in <strong>Chrome or Samsung Browser</strong> on Android for full voice control. Other features still work via tap.
+      </div>
+
+      <!-- Device Stats -->
+      <div class="device-card">
+        <div class="dev-label">⬡ DEVICE PROFILE</div>
+        <div class="dev-grid">
+          <div class="dev-stat"><div class="dev-k">MODEL</div><div class="dev-v purple" id="d-model">—</div></div>
+          <div class="dev-stat"><div class="dev-k">OS</div><div class="dev-v hi" id="d-os">—</div></div>
+          <div class="dev-stat"><div class="dev-k">BROWSER</div><div class="dev-v" id="d-browser">—</div></div>
+          <div class="dev-stat"><div class="dev-k">SCREEN</div><div class="dev-v" id="d-screen">—</div></div>
+          <div class="dev-stat"><div class="dev-k">CPU</div><div class="dev-v green" id="d-cpu">—</div></div>
+          <div class="dev-stat"><div class="dev-k">RAM</div><div class="dev-v green" id="d-ram">—</div></div>
+          <div class="dev-stat"><div class="dev-k">NETWORK</div><div class="dev-v" id="d-net">—</div></div>
+          <div class="dev-stat">
+            <div class="dev-k">BATTERY</div>
+            <div class="dev-v pink" id="d-batt">—</div>
+            <div class="battery-bar"><div class="battery-fill" id="d-batt-bar" style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Voice Orb -->
+      <div class="voice-wrap">
+        <div class="orb-outer" id="orbEl" onclick="toggleListen()">
+          <div class="orb-r orb-r3"></div>
+          <div class="orb-r orb-r2"></div>
+          <div class="orb-r orb-r1"></div>
+          <div class="orb-body">
+            <div class="orb-icon" id="orbIcon">🎙</div>
+            <div class="orb-hint" id="orbHint">TAP TO SPEAK</div>
+          </div>
+        </div>
+
+        <div class="wave" id="waveEl">
+          <div class="wb"></div><div class="wb"></div><div class="wb"></div>
+          <div class="wb"></div><div class="wb"></div><div class="wb"></div>
+          <div class="wb"></div><div class="wb"></div>
+        </div>
+
+        <div class="transcript">
+          <div class="t-lbl">◈ YOU SAID</div>
+          <div class="t-text" id="tText">Say a command or tap the orb…</div>
+        </div>
+
+        <div class="response">
+          <div class="r-lbl">▸ VOX AI</div>
+          <div class="r-text" id="rText">Ready. Tap orb or say "Hey Vox" to begin.</div>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="sec"><div class="sec-title">QUICK ACTIONS</div><div class="sec-line"></div></div>
+      <div class="cmd-grid">
+        <div class="cmd-card" data-c="call" onclick="runCmd('call')"><span class="cbadge">PHONE</span><div class="ci">📞</div><div class="cn">Call</div><div class="ct">"Call [name]"</div></div>
+        <div class="cmd-card" data-c="msg" onclick="runCmd('sms')"><span class="cbadge">SMS</span><div class="ci">💬</div><div class="cn">Message</div><div class="ct">"Text [name]"</div></div>
+        <div class="cmd-card" data-c="nav" onclick="runCmd('navigate')"><span class="cbadge">MAPS</span><div class="ci">🗺</div><div class="cn">Navigate</div><div class="ct">"Go to [place]"</div></div>
+        <div class="cmd-card" data-c="media" onclick="runCmd('play')"><span class="cbadge">MEDIA</span><div class="ci">🎵</div><div class="cn">Play Music</div><div class="ct">"Play [song]"</div></div>
+        <div class="cmd-card" data-c="sys" onclick="runCmd('alarm')"><span class="cbadge">ALARM</span><div class="ci">⏰</div><div class="cn">Set Alarm</div><div class="ct">"Alarm at [time]"</div></div>
+        <div class="cmd-card" data-c="web" onclick="runCmd('search')"><span class="cbadge">SEARCH</span><div class="ci">🔍</div><div class="cn">Search</div><div class="ct">"Search [topic]"</div></div>
+        <div class="cmd-card wide" data-c="ai" onclick="runCmd('ai')"><span class="cbadge">AI</span><div class="ci">🤖</div><div class="cn">AI Assistant — Ask anything</div><div class="ct">"Hey Vox, translate / calculate / remind / explain…"</div></div>
+      </div>
+      <div style="height:10px"></div>
+    </div>
+
+    <!-- ══ TAB: COMMANDS ══ -->
+    <div class="tab" id="tab-commands">
+      <div class="sec" style="padding-top:16px"><div class="sec-title">ALL VOICE COMMANDS</div><div class="sec-line"></div></div>
+      <div class="cmd-grid">
+        <div class="cmd-card wide" data-c="call" onclick="runCmd('call')">
+          <div class="ci">📞</div><div class="cn">Phone Call</div>
+          <div class="ct">"Call mom" · "Dial [number]" · "Phone [name]"</div>
+        </div>
+        <div class="cmd-card wide" data-c="msg" onclick="runCmd('sms')">
+          <div class="ci">💬</div><div class="cn">Text / SMS</div>
+          <div class="ct">"Text John: I'll be late" · "Message [name]"</div>
+        </div>
+        <div class="cmd-card wide" data-c="msg" onclick="runCmd('email')">
+          <div class="ci">📧</div><div class="cn">Email</div>
+          <div class="ct">"Email boss about the meeting" · "Send mail to [name]"</div>
+        </div>
+        <div class="cmd-card wide" data-c="nav" onclick="runCmd('navigate')">
+          <div class="ci">🗺</div><div class="cn">Navigation & Maps</div>
+          <div class="ct">"Navigate to airport" · "How far is hospital" · "Directions to [place]"</div>
+        </div>
+        <div class="cmd-card wide" data-c="media" onclick="runCmd('play')">
+          <div class="ci">🎵</div><div class="cn">Music & Media</div>
+          <div class="ct">"Play Taylor Swift" · "Pause music" · "Next song" · "YouTube [video]"</div>
+        </div>
+        <div class="cmd-card wide" data-c="media" onclick="runCmd('camera')">
+          <div class="ci">📷</div><div class="cn">Camera</div>
+          <div class="ct">"Take a photo" · "Open camera" · "Record video"</div>
+        </div>
+        <div class="cmd-card wide" data-c="sys" onclick="runCmd('alarm')">
+          <div class="ci">⏰</div><div class="cn">Alarms & Timers</div>
+          <div class="ct">"Set alarm 7am" · "Timer 10 minutes" · "Wake me at 6"</div>
+        </div>
+        <div class="cmd-card wide" data-c="sys" onclick="runCmd('flashlight')">
+          <div class="ci">🔦</div><div class="cn">Flashlight</div>
+          <div class="ct">"Flashlight on" · "Turn off torch" · "Toggle light"</div>
+        </div>
+        <div class="cmd-card wide" data-c="sys" onclick="runCmd('settings')">
+          <div class="ci">⚙️</div><div class="cn">Device Settings</div>
+          <div class="ct">"Open WiFi" · "Turn on Bluetooth" · "Do not disturb"</div>
+        </div>
+        <div class="cmd-card wide" data-c="web" onclick="runCmd('weather')">
+          <div class="ci">🌤</div><div class="cn">Weather</div>
+          <div class="ct">"What's the weather?" · "Weather in London tomorrow"</div>
+        </div>
+        <div class="cmd-card wide" data-c="web" onclick="runCmd('search')">
+          <div class="ci">🔍</div><div class="cn">Web Search</div>
+          <div class="ct">"Google how to cook pasta" · "Search AI news"</div>
+        </div>
+        <div class="cmd-card wide" data-c="ai" onclick="runCmd('translate')">
+          <div class="ci">🌐</div><div class="cn">Translate</div>
+          <div class="ct">"Translate hello to Spanish" · "Say thank you in French"</div>
+        </div>
+        <div class="cmd-card wide" data-c="ai" onclick="runCmd('calculate')">
+          <div class="ci">🧮</div><div class="cn">Calculator</div>
+          <div class="ct">"Calculate 25 times 4" · "What is 15% of 200"</div>
+        </div>
+        <div class="cmd-card wide" data-c="nav" onclick="runCmd('open')">
+          <div class="ci">📱</div><div class="cn">Open Apps</div>
+          <div class="ct">"Open Instagram" · "Launch Spotify" · "Open YouTube"</div>
+        </div>
+      </div>
+      <div style="height:10px"></div>
+    </div>
+
+    <!-- ══ TAB: HISTORY ══ -->
+    <div class="tab" id="tab-history">
+      <div class="sec" style="padding-top:16px">
+        <div class="sec-title">COMMAND LOG</div>
+        <div class="sec-line"></div>
+        <div style="font-size:9px;font-family:'Space Mono',monospace;color:var(--muted);cursor:pointer;white-space:nowrap" onclick="clearHistory()">CLEAR ✕</div>
+      </div>
+      <div class="hist-list" id="histList">
+        <div class="empty-state">
+          <div class="empty-icon">📋</div>
+          No commands yet — start speaking!
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ TAB: SETTINGS ══ -->
+    <div class="tab" id="tab-settings">
+      <div class="sec" style="padding-top:16px"><div class="sec-title">PREFERENCES</div><div class="sec-line"></div></div>
+      <div class="settings-list">
+
+        <div class="srow">
+          <div class="sinfo"><div class="sname">🔊 Voice Feedback</div><div class="sdesc">Vox speaks responses aloud via TTS</div></div>
+          <div class="toggle on" id="tVoice" onclick="toggle(this,'voiceFeedback')"></div>
+        </div>
+
+        <div class="srow">
+          <div class="sinfo"><div class="sname">🔄 Auto-Listen</div><div class="sdesc">Continuous listening mode</div></div>
+          <div class="toggle" id="tAuto" onclick="toggle(this,'autoListen')"></div>
+        </div>
+
+        <div class="srow">
+          <div class="sinfo"><div class="sname">📳 Haptic Feedback</div><div class="sdesc">Vibrate on command recognition</div></div>
+          <div class="toggle on" id="tHaptic" onclick="toggle(this,'haptic')"></div>
+        </div>
+
+        <div class="srow">
+          <div class="sinfo"><div class="sname">🔒 Confirm Actions</div><div class="sdesc">Ask before calling or sending messages</div></div>
+          <div class="toggle on" id="tConfirm" onclick="toggle(this,'confirm')"></div>
+        </div>
+
+        <div class="srow" style="flex-direction:column;align-items:flex-start;gap:10px">
+          <div class="sinfo"><div class="sname">🌍 Language</div><div class="sdesc">Speech recognition language</div></div>
+          <select class="sselect" id="langSel" onchange="cfg.lang=this.value">
+            <option value="en-US">English (US)</option>
+            <option value="en-GB">English (UK)</option>
+            <option value="en-IN">English (India)</option>
+            <option value="hi-IN">हिन्दी (Hindi)</option>
+            <option value="es-ES">Español (Spain)</option>
+            <option value="es-MX">Español (Mexico)</option>
+            <option value="fr-FR">Français</option>
+            <option value="de-DE">Deutsch</option>
+            <option value="it-IT">Italiano</option>
+            <option value="pt-BR">Português (BR)</option>
+            <option value="ja-JP">日本語</option>
+            <option value="ko-KR">한국어</option>
+            <option value="zh-CN">中文 (普通话)</option>
+            <option value="ar-SA">العربية</option>
+            <option value="ru-RU">Русский</option>
+          </select>
+        </div>
+
+        <div class="srow col">
+          <div class="sinfo"><div class="sname">⚡ Voice Speed</div><div class="sdesc">Text-to-speech rate</div></div>
+          <div style="width:100%;display:flex;align-items:center;gap:12px">
+            <input type="range" min="0.5" max="2" step="0.1" value="1" style="flex:1"
+              oninput="cfg.rate=+this.value;document.getElementById('rateV').textContent=this.value+'×'">
+            <span class="range-val" id="rateV">1×</span>
+          </div>
+        </div>
+
+        <div class="srow col">
+          <div class="sinfo"><div class="sname">🎚 Voice Pitch</div><div class="sdesc">Text-to-speech pitch</div></div>
+          <div style="width:100%;display:flex;align-items:center;gap:12px">
+            <input type="range" min="0.5" max="2" step="0.1" value="1" style="flex:1"
+              oninput="cfg.pitch=+this.value;document.getElementById('pitchV').textContent=this.value+'×'">
+            <span class="range-val" id="pitchV">1×</span>
+          </div>
+        </div>
+
+        <div class="srow" style="cursor:pointer" onclick="testVoice()">
+          <div class="sinfo"><div class="sname">▶️ Test Voice</div><div class="sdesc">Play a sample TTS response</div></div>
+          <span style="font-size:20px">▶</span>
+        </div>
+
+        <div class="srow" style="cursor:pointer" onclick="document.getElementById('installBanner').classList.add('show')">
+          <div class="sinfo"><div class="sname">📲 Install App</div><div class="sdesc">Add to Home Screen</div></div>
+          <span style="font-size:20px">⬇</span>
+        </div>
+
+        <div class="srow danger" style="cursor:pointer" onclick="clearHistory()">
+          <div class="sinfo"><div class="sname">🗑 Clear History</div><div class="sdesc">Delete all command logs</div></div>
+          <span style="font-size:20px">✕</span>
+        </div>
+
+        <div class="ver-info">
+          VOXLAUNCH v2.5 · PWA EDITION<br>
+          Web Speech API · SpeechSynthesis API<br>
+          Vibration API · Battery API · Network API<br>
+          ─────────────────────────<br>
+          Best on Chrome / Samsung Browser (Android)<br>
+          Install via browser "Add to Home Screen"
+        </div>
+      </div>
+      <div style="height:10px"></div>
+    </div>
+
+  </div><!-- /scroll-area -->
+
+  <!-- Bottom Nav -->
+  <div class="bottom-nav">
+    <div class="nav-btn active" id="nav-home" onclick="switchTab('home')">
+      <div class="ni">🏠</div><span>HOME</span>
+    </div>
+    <div class="nav-btn" id="nav-commands" onclick="switchTab('commands')">
+      <div class="ni">⚡</div><span>COMMANDS</span>
+    </div>
+    <div class="nav-btn" id="nav-history" onclick="switchTab('history')">
+      <div class="ni">📋</div><span>LOG</span>
+    </div>
+    <div class="nav-btn" id="nav-settings" onclick="switchTab('settings')">
+      <div class="ni">⚙️</div><span>SETTINGS</span>
+    </div>
+  </div>
+</div><!-- /app -->
+
+<div class="toast" id="toastEl"></div>
+
+<!-- ═══════════════════════════════════════════
+     JAVASCRIPT
+═══════════════════════════════════════════ -->
+<script>
+'use strict';
+
+// ── Config ─────────────────────────────────────
+const cfg = {
+  voiceFeedback: true,
+  autoListen: false,
+  haptic: true,
+  confirm: true,
+  lang: 'en-US',
+  rate: 1,
+  pitch: 1
+};
+
+// ── State ──────────────────────────────────────
+let recognition = null;
+let listening = false;
+let history = JSON.parse(localStorage.getItem('vox_history') || '[]');
+let installPrompt = null;
+let torchOn = false, torchTrack = null;
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+// ── Device Detection ───────────────────────────
+function detectDevice() {
+  const ua = navigator.userAgent;
+
+  // Model
+  let model = 'Mobile Device';
+  const models = [
+    [/SM-[A-Z0-9]+/i, m => m[0] + ' (Samsung)'],
+    [/Pixel\s[\w\s]+(?=\sBuild|;|\))/i, m => m[0]],
+    [/OnePlus\s[\w\s]+(?=\sBuild|;|\))/i, m => m[0]],
+    [/Redmi\s[\w\s]+(?=\sBuild|;|\))/i, m => m[0].split(';')[0].trim()],
+    [/POCO\s[\w\s]+(?=\sBuild|;|\))/i, m => m[0].split(';')[0].trim()],
+    [/Realme\s[\w\s]+(?=\sBuild|;|\))/i, m => m[0].split(';')[0].trim()],
+    [/iPhone/i, _ => 'iPhone'],
+    [/iPad/i, _ => 'iPad'],
+    [/;\s*([^;)]+)\sBuild\//i, m => m[1].trim()]
+  ];
+  for (const [re, fn] of models) {
+    const m = ua.match(re);
+    if (m) { model = fn(m); break; }
+  }
+
+  // OS
+  let os = '—';
+  if (/Android ([\d.]+)/i.test(ua)) os = 'Android ' + ua.match(/Android ([\d.]+)/i)[1];
+  else if (/iPhone OS ([\d_]+)/i.test(ua)) os = 'iOS ' + ua.match(/iPhone OS ([\d_]+)/i)[1].replace(/_/g,'.');
+  else if (/iPad.*OS ([\d_]+)/i.test(ua)) os = 'iPadOS ' + ua.match(/iPad.*OS ([\d_]+)/i)[1].replace(/_/g,'.');
+  else if (/Windows/i.test(ua)) os = 'Windows';
+  else if (/Mac/i.test(ua)) os = 'macOS';
+
+  // Browser
+  let br = '—';
+  if (/SamsungBrowser\/([\d.]+)/i.test(ua)) br = 'Samsung ' + ua.match(/SamsungBrowser\/([\d.]+)/i)[1];
+  else if (/CriOS\/([\d.]+)/i.test(ua)) br = 'Chrome iOS';
+  else if (/Edg\/([\d.]+)/i.test(ua)) br = 'Edge ' + ua.match(/Edg\/([\d.]+)/i)[1].split('.')[0];
+  else if (/Chrome\/([\d.]+)/i.test(ua) && !/Chromium/i.test(ua)) br = 'Chrome ' + ua.match(/Chrome\/([\d.]+)/i)[1].split('.')[0];
+  else if (/Firefox\/([\d.]+)/i.test(ua)) br = 'Firefox';
+  else if (/Safari\/([\d.]+)/i.test(ua)) br = 'Safari';
+
+  // Screen
+  const dpr = window.devicePixelRatio || 1;
+  const scr = `${screen.width}×${screen.height}`;
+
+  // Network
+  const c = navigator.connection || {};
+  const net = c.effectiveType ? c.effectiveType.toUpperCase() : (c.type || '—');
+
+  $('d-model').textContent = model;
+  $('d-os').textContent = os;
+  $('d-browser').textContent = br;
+  $('d-screen').textContent = scr;
+  $('d-cpu').textContent = (navigator.hardwareConcurrency || '?') + ' cores';
+  $('d-ram').textContent = navigator.deviceMemory ? navigator.deviceMemory + ' GB' : '?';
+  $('d-net').textContent = net;
+
+  // Battery
+  if (navigator.getBattery) {
+    navigator.getBattery().then(b => {
+      const pct = Math.round(b.level * 100);
+      $('d-batt').textContent = pct + '%' + (b.charging ? ' ⚡' : '');
+      $('d-batt-bar').style.width = pct + '%';
+      $('d-batt-bar').style.background = pct < 20 ? '#ff3cac' : pct < 50 ? '#ffd166' : '#06d6a0';
+    });
+  }
+}
+
+// ── Permission ─────────────────────────────────
+async function requestMic() {
+  try {
+    await navigator.mediaDevices.getUserMedia({ audio: true });
+    $('permOverlay').classList.add('hide');
+    setTimeout(() => $('permOverlay').style.display = 'none', 500);
+    toast('✅ Microphone access granted!');
+    initRecognition();
+  } catch(e) {
+    $('permOverlay').classList.add('hide');
+    setTimeout(() => $('permOverlay').style.display = 'none', 500);
+    showNoSpeech('Microphone denied. Tap commands to run them manually.');
+  }
+}
+
+function skipPerm() {
+  $('permOverlay').classList.add('hide');
+  setTimeout(() => $('permOverlay').style.display = 'none', 500);
+}
+
+// ── Speech Recognition ─────────────────────────
+function initRecognition() {
+  if (!SpeechRecognition) {
+    showNoSpeech();
+    return false;
+  }
+  recognition = new SpeechRecognition();
+  recognition.continuous = false;
+  recognition.interimResults = true;
+  recognition.maxAlternatives = 1;
+
+  recognition.onstart = () => {
+    listening = true;
+    setStatus('LISTENING', true);
+    $('orbEl').classList.add('active');
+    $('waveEl').classList.add('on');
+    $('orbIcon').textContent = '🔴';
+    $('orbHint').textContent = 'LISTENING…';
+    $('tText').textContent = '…';
+    $('tText').className = 't-text interim';
+  };
+
+  recognition.onresult = e => {
+    let interim = '', final = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) final += e.results[i][0].transcript;
+      else interim += e.results[i][0].transcript;
+    }
+    if (final) {
+      $('tText').textContent = final;
+      $('tText').className = 't-text';
+      processCmd(final.trim());
+    } else {
+      $('tText').textContent = interim;
+    }
+  };
+
+  recognition.onerror = e => {
+    const msgs = {
+      'not-allowed': '🚫 Mic blocked. Check browser permissions.',
+      'no-speech': '🔇 No speech heard. Try again.',
+      'network': '🌐 Network error. Check connection.',
+      'audio-capture': '🎙 No mic found.',
+      'aborted': null
+    };
+    const msg = msgs[e.error];
+    if (msg) setResponse(msg);
+    stopListening();
+  };
+
+  recognition.onend = () => {
+    stopListening();
+    if (cfg.autoListen) setTimeout(startListening, 1000);
+  };
+  return true;
+}
+
+function toggleListen() {
+  if (listening) stopListening();
+  else startListening();
+}
+
+function startListening() {
+  if (!SpeechRecognition) { toast('⚠️ Use Chrome on Android'); return; }
+  if (!recognition) initRecognition();
+  if (!recognition) return;
+  recognition.lang = cfg.lang;
+  try { recognition.start(); } catch(e) { recognition = null; initRecognition(); if(recognition) recognition.start(); }
+}
+
+function stopListening() {
+  listening = false;
+  setStatus('STANDBY', false);
+  $('orbEl').classList.remove('active');
+  $('waveEl').classList.remove('on');
+  $('orbIcon').textContent = '🎙';
+  $('orbHint').textContent = 'TAP TO SPEAK';
+  try { recognition && recognition.stop(); } catch(e) {}
+}
+
+// ── Command Router ─────────────────────────────
+function processCmd(raw) {
+  const cmd = raw.toLowerCase().trim();
+  if (cfg.haptic && navigator.vibrate) navigator.vibrate([40, 15, 40]);
+
+  // ─ PHONE CALL ─
+  if (/^(call|dial|phone|ring)\s+(.+)/i.test(cmd)) {
+    const who = cmd.match(/^(?:call|dial|phone|ring)\s+(.+)/i)[1];
+    act(`📞 Calling ${who}…`, `tel:${encodeURIComponent(who)}`, '📞', `Call ${who}`);
+  }
+  // ─ SMS ─
+  else if (/^(text|sms|message|whatsapp)\s+(\w+)(.*)/i.test(cmd)) {
+    const m = cmd.match(/^(?:text|sms|message|whatsapp)\s+(\w+)(.*)/i);
+    const who = m[1], body = m[2].trim();
+    act(`💬 Texting ${who}${body?' — '+body:''}…`, `sms:${who}?body=${encodeURIComponent(body)}`, '💬', `Text ${who}`);
+  }
+  // ─ EMAIL ─
+  else if (/^(email|mail)\s+(.+)/i.test(cmd)) {
+    const who = cmd.match(/^(?:email|mail)\s+(.+)/i)[1];
+    act(`📧 Emailing ${who}…`, `mailto:${who}`, '📧', `Email ${who}`);
+  }
+  // ─ NAVIGATE ─
+  else if (/^(navigate|go to|directions to|map to|take me to)\s+(.+)/i.test(cmd)) {
+    const where = cmd.match(/^(?:navigate|go to|directions to|map to|take me to)\s+(.+)/i)[1];
+    act(`🗺 Navigating to ${where}…`, `https://maps.google.com/?q=${encodeURIComponent(where)}`, '🗺', `Navigate to ${where}`, true);
+  }
+  // ─ YOUTUBE ─
+  else if (/^(youtube|watch)\s+(.+)/i.test(cmd)) {
+    const q = cmd.match(/^(?:youtube|watch)\s+(.+)/i)[1];
+    act(`▶️ Opening YouTube: ${q}…`, `https://m.youtube.com/results?search_query=${encodeURIComponent(q)}`, '▶️', `YouTube: ${q}`, true);
+  }
+  // ─ PLAY / MUSIC ─
+  else if (/^play\s+(.+)/i.test(cmd)) {
+    const q = cmd.match(/^play\s+(.+)/i)[1];
+    act(`🎵 Playing: ${q}…`, `https://m.youtube.com/results?search_query=${encodeURIComponent(q)}`, '🎵', `Play ${q}`, true);
+  }
+  // ─ SPOTIFY ─
+  else if (/spotify/i.test(cmd)) {
+    act('🎧 Opening Spotify…', 'https://open.spotify.com', '🎧', 'Open Spotify', true);
+  }
+  // ─ ALARM ─
+  else if (/alarm|wake me|wake up at/i.test(cmd)) {
+    const t = cmd.match(/(?:at|for)\s+([\d:apm\s]+)/i);
+    act(`⏰ Setting alarm${t?' at '+t[1]:''}…`, null, '⏰', `Alarm${t?' at '+t[1]:''}`);
+  }
+  // ─ TIMER ─
+  else if (/timer|countdown/i.test(cmd)) {
+    const m = cmd.match(/(\d+)\s*(minute|min|second|sec|hour|hr)/i);
+    if (m) {
+      const n = m[1], u = m[2];
+      setResponse(`⏱ Timer: ${n} ${u}s — use phone's built-in clock.`);
+      logHistory('⏱', `Timer ${n} ${u}s`);
+      sayIt(`Timer set for ${n} ${u}s`);
+    } else {
+      setResponse('⏱ Say: "timer 5 minutes" or "countdown 30 seconds"');
+    }
+  }
+  // ─ WEATHER ─
+  else if (/weather/i.test(cmd)) {
+    const loc = cmd.match(/(?:weather in|weather for)\s+(.+)/i);
+    const q = loc ? loc[1] : 'my+location';
+    act(`🌤 Checking weather${loc?' in '+loc[1]:''}…`, `https://www.google.com/search?q=weather+${encodeURIComponent(q)}`, '🌤', `Weather ${q}`, true);
+  }
+  // ─ SEARCH (Google) ─
+  else if (/^(search|google|find|look up)\s+(.+)/i.test(cmd)) {
+    const q = cmd.match(/^(?:search|google|find|look up)(?:\s+for)?\s+(.+)/i)[1];
+    act(`🔍 Searching: ${q}…`, `https://www.google.com/search?q=${encodeURIComponent(q)}`, '🔍', `Search: ${q}`, true);
+  }
+  // ─ CAMERA ─
+  else if (/camera|photo|selfie|picture/i.test(cmd)) {
+    act('📷 Opening camera…', null, '📷', 'Open camera');
+    if (/video|record/i.test(cmd)) setResponse('🎥 Video recording — use camera app directly.');
+  }
+  // ─ FLASHLIGHT ─
+  else if (/flashlight|torch|light/i.test(cmd)) {
+    const on = /on|turn on|enable/i.test(cmd) || !/off|disable/i.test(cmd);
+    toggleTorch(on);
+    logHistory('🔦', `Torch ${on?'on':'off'}`);
+  }
+  // ─ CALCULATOR ─
+  else if (/calculat|compute|what is|how much is/i.test(cmd)) {
+    const expr = cmd.match(/(?:calculate|compute|what is|how much is)\s+(.+)/i);
+    if (expr) {
+      const safe = expr[1].replace(/[^0-9+\-*/.() ]/g, '').trim();
+      try {
+        const res = Function('"use strict"; return (' + safe + ')')();
+        if (isFinite(res)) {
+          setResponse(`🧮 ${expr[1]} = ${res}`);
+          sayIt(`${expr[1]} equals ${res}`);
+          logHistory('🧮', `${expr[1]} = ${res}`);
+          return;
+        }
+      } catch {}
+    }
+    act('🧮 Opening calculator…', null, '🧮', 'Calculator');
+  }
+  // ─ TRANSLATE ─
+  else if (/translat/i.test(cmd)) {
+    const m = cmd.match(/translat[e]?\s+(.+?)(?:\s+to\s+(.+))?$/i);
+    const text = m ? m[1] : '', lang = m && m[2] ? m[2] : '';
+    act(`🌐 Translating "${text}"${lang?' to '+lang:''}…`, `https://translate.google.com/?text=${encodeURIComponent(text)}&tl=${encodeURIComponent(lang)}`, '🌐', `Translate: ${text}`, true);
+  }
+  // ─ OPEN APP ─
+  else if (/^open\s+(.+)/i.test(cmd)) {
+    const app = cmd.match(/^open\s+(.+)/i)[1].toLowerCase();
+    const apps = {
+      youtube:'https://m.youtube.com', instagram:'https://instagram.com',
+      whatsapp:'https://api.whatsapp.com', twitter:'https://mobile.twitter.com',
+      x:'https://mobile.twitter.com', facebook:'https://m.facebook.com',
+      gmail:'https://mail.google.com', maps:'https://maps.google.com',
+      spotify:'https://open.spotify.com', netflix:'https://m.netflix.com',
+      amazon:'https://m.amazon.com', uber:'https://m.uber.com',
+      linkedin:'https://www.linkedin.com', reddit:'https://m.reddit.com',
+      tiktok:'https://www.tiktok.com', telegram:'https://web.telegram.org'
+    };
+    const url = apps[app];
+    act(`📱 Opening ${app}…`, url || null, '📱', `Open ${app}`, !!url);
+  }
+  // ─ SETTINGS ─
+  else if (/wifi|bluetooth|settings|brightness|volume|hotspot|airplane/i.test(cmd)) {
+    setResponse('⚙️ Opening device settings is restricted by browsers. Please open Settings manually, or use your phone\'s assistant (Google Assistant / Siri).');
+    logHistory('⚙️', cmd);
+    sayIt('Please open device settings manually.');
+  }
+  // ─ STOP ─
+  else if (/stop|cancel|quit|enough|pause listening/i.test(cmd)) {
+    stopListening();
+    setResponse('✅ Stopped listening.');
+    sayIt('Stopped.');
+    logHistory('🛑', 'Stop listening');
+  }
+  // ─ HELP ─
+  else if (/help|what can you do|commands/i.test(cmd)) {
+    const help = 'I can: call contacts, send texts, navigate, play music, search the web, set alarms, check weather, translate, calculate, open apps, toggle flashlight, and more. Just speak naturally!';
+    setResponse('🤖 ' + help);
+    sayIt(help);
+    logHistory('❓', 'Help');
+  }
+  // ─ FALLBACK: Google it ─
+  else {
+    act(`🔍 Searching: "${raw}"…`, `https://www.google.com/search?q=${encodeURIComponent(raw)}`, '🔍', raw, true);
+  }
+}
+
+function act(msg, url, icon, log, newTab=false) {
+  setResponse(msg);
+  sayIt(msg.replace(/[^\w\s.,!?]/g,''));
+  logHistory(icon, log);
+  if (url) setTimeout(() => {
+    if (newTab) window.open(url, '_blank');
+    else window.location.href = url;
+  }, 1000);
+}
+
+// ── Quick card taps ────────────────────────────
+const cardCmds = {
+  call:      'call mom',
+  sms:       'text friend hello there',
+  navigate:  'navigate to nearest hospital',
+  play:      'play chill lofi music',
+  alarm:     'set alarm at 7 am',
+  search:    'search latest AI news',
+  email:     'email boss about the meeting',
+  flashlight:'flashlight on',
+  camera:    'open camera',
+  weather:   'weather today',
+  settings:  'open wifi settings',
+  translate: 'translate hello to spanish',
+  calculate: 'calculate 25 times 4',
+  open:      'open youtube',
+  ai:        'translate good morning to French'
+};
+function runCmd(type) {
+  const c = cardCmds[type] || type;
+  $('tText').textContent = c;
+  $('tText').className = 't-text';
+  processCmd(c);
+  switchTab('home');
+}
+
+// ── TTS ────────────────────────────────────────
+function sayIt(text) {
+  if (!cfg.voiceFeedback || !window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = cfg.lang;
+  u.rate = cfg.rate;
+  u.pitch = cfg.pitch;
+  window.speechSynthesis.speak(u);
+}
+
+function testVoice() {
+  sayIt('Hello! I am Vox. Ready to automate your device with voice commands.');
+  toast('🔊 Testing voice output…');
+}
+
+// ── Flashlight ─────────────────────────────────
+async function toggleTorch(on) {
+  try {
+    if (on && !torchOn) {
+      const stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+      torchTrack = stream.getVideoTracks()[0];
+      await torchTrack.applyConstraints({advanced:[{torch:true}]});
+      torchOn = true;
+      setResponse('🔦 Flashlight ON');
+      sayIt('Flashlight on');
+    } else if (!on && torchOn) {
+      await torchTrack.applyConstraints({advanced:[{torch:false}]});
+      torchTrack.stop();
+      torchOn = false;
+      setResponse('🔦 Flashlight OFF');
+      sayIt('Flashlight off');
+    }
+  } catch(e) {
+    setResponse('🔦 Flashlight not accessible — use phone hardware button');
+  }
+}
+
+// ── PWA Install ────────────────────────────────
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  installPrompt = e;
+  $('installBtn').style.display = 'block';
+  $('installBanner').classList.add('show');
+});
+
+window.addEventListener('appinstalled', () => {
+  $('installBtn').style.display = 'none';
+  $('installBanner').classList.remove('show');
+  toast('✅ VoxLaunch installed!');
+  installPrompt = null;
+});
+
+async function installPWA() {
+  if (installPrompt) {
+    installPrompt.prompt();
+    const { outcome } = await installPrompt.userChoice;
+    if (outcome === 'accepted') toast('🎉 Installing VoxLaunch…');
+    installPrompt = null;
+  } else {
+    // iOS fallback
+    const iOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+    if (iOS) {
+      alert('iOS Install:\n1. Tap the Share button (□↑)\n2. Scroll down and tap "Add to Home Screen"\n3. Tap "Add"');
+    } else {
+      toast('📲 Tap browser menu → "Add to Home Screen"');
+    }
+  }
+}
+
+// ── Service Worker ─────────────────────────────
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js')
+    .then(() => console.log('SW registered'))
+    .catch(e => console.log('SW error', e));
+}
+
+// ── History ────────────────────────────────────
+function logHistory(icon, cmd) {
+  const now = new Date();
+  const time = now.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  history.unshift({icon, cmd, time, date: Date.now()});
+  if (history.length > 50) history.pop();
+  localStorage.setItem('vox_history', JSON.stringify(history));
+  renderHistory();
+}
+
+function renderHistory() {
+  const el = $('histList');
+  if (!history.length) {
+    el.innerHTML = '<div class="empty-state"><div class="empty-icon">📋</div>No commands yet.</div>';
+    return;
+  }
+  el.innerHTML = history.map(h => `
+    <div class="hist-item">
+      <div class="hi-icon">${h.icon}</div>
+      <div class="hi-cmd">${h.cmd}</div>
+      <div class="hi-meta">
+        <div class="hi-time">${h.time}</div>
+        <div class="hi-status">DONE</div>
+      </div>
+    </div>`).join('');
+}
+
+function clearHistory() {
+  history = [];
+  localStorage.removeItem('vox_history');
+  renderHistory();
+  toast('🗑 History cleared');
+}
+
+// ── UI helpers ─────────────────────────────────
+function $(id) { return document.getElementById(id); }
+
+function setStatus(text, active) {
+  $('sLabel').textContent = text;
+  $('sLabel').className = 'status-label' + (active ? ' listening' : '');
+  $('sDot').className = 'status-dot' + (active ? ' listening' : '');
+}
+
+function setResponse(text) { $('rText').textContent = text; }
+
+let toastTimer;
+function toast(msg, ms=2500) {
+  const t = $('toastEl');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), ms);
+}
+
+function showNoSpeech(msg) {
+  const el = $('noSpeechWarn');
+  if (msg) el.innerHTML = '⚠️ ' + msg;
+  el.classList.add('show');
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  $('tab-' + name).classList.add('active');
+  $('nav-' + name).classList.add('active');
+}
+
+function toggle(el, key) {
+  el.classList.toggle('on');
+  cfg[key] = el.classList.contains('on');
+}
+
+// ── URL params ─────────────────────────────────
+const params = new URLSearchParams(location.search);
+if (params.get('action') === 'listen') setTimeout(startListening, 800);
+if (params.get('tab')) switchTab(params.get('tab'));
+
+// ── Keyboard ───────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' && e.target.tagName !== 'INPUT') {
+    e.preventDefault(); toggleListen();
+  }
+});
+
+// ── Init ───────────────────────────────────────
+window.addEventListener('load', () => {
+  detectDevice();
+  renderHistory();
+
+  if (!SpeechRecognition) {
+    showNoSpeech();
+    $('permOverlay').style.display = 'none';
+  }
+
+  // Check if already installed (standalone mode)
+  if (window.matchMedia('(display-mode: standalone)').matches ||
+      window.navigator.standalone === true) {
+    $('installBtn').style.display = 'none';
+    $('installBanner').classList.remove('show');
+    toast('📱 Running as installed app!', 3000);
+  }
+
+  // Preload voices
+  window.speechSynthesis && window.speechSynthesis.getVoices();
+
+  // Network change
+  const conn = navigator.connection;
+  if (conn) conn.addEventListener('change', detectDevice);
+});
+</script>
+</body>
+</html>

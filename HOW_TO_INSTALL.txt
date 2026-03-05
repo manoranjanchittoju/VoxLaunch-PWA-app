@@ -1,0 +1,84 @@
+════════════════════════════════════════════
+  VOXLAUNCH — INSTALL ON YOUR PHONE
+════════════════════════════════════════════
+
+METHOD 1: INSTANT INSTALL (Recommended)
+────────────────────────────────────────
+For Android (Chrome / Samsung Browser):
+  1. Transfer the entire "voxlaunch" folder to your phone
+     OR host it on any web server / GitHub Pages
+  2. Open Chrome on Android
+  3. Navigate to the index.html file
+  4. Tap the 3-dot menu (⋮) → "Add to Home Screen"
+  5. Tap "Install" — Done! ✅
+
+For iPhone / iPad (Safari):
+  1. Open index.html in Safari
+  2. Tap the Share button (□↑) at the bottom
+  3. Scroll and tap "Add to Home Screen"
+  4. Tap "Add" — Done! ✅
+
+
+METHOD 2: HOST ON GITHUB PAGES (Free)
+────────────────────────────────────────
+  1. Go to github.com → New Repository
+  2. Upload all files from the "www" folder
+  3. Go to Settings → Pages → Source: main branch
+  4. Your app URL: https://yourusername.github.io/voxlaunch
+  5. Open that URL on your phone → Install banner appears!
+
+
+METHOD 3: USE NETLIFY DROP (Easiest hosting)
+────────────────────────────────────────────
+  1. Go to netlify.com/drop in your browser
+  2. Drag and drop the entire "www" folder
+  3. Get instant HTTPS URL → open on phone → install!
+
+
+METHOD 4: BUILD REAL APK (Advanced)
+────────────────────────────────────────
+Requirements: PC with Node.js installed
+
+  # Install Capacitor
+  npm install -g @capacitor/cli @capacitor/core @capacitor/android
+
+  # Initialize
+  mkdir voxapp && cd voxapp
+  npx cap init "VoxLaunch" "com.voxlaunch.app"
+  
+  # Copy www folder
+  cp -r path/to/www/* ./www/
+
+  # Add Android
+  npx cap add android
+  npx cap sync
+
+  # Open in Android Studio
+  npx cap open android
+  # → Build → Generate Signed APK
+
+
+VOICE COMMANDS QUICK REFERENCE:
+────────────────────────────────
+  "Call [name]"           → Phone call
+  "Text [name] [message]" → SMS message
+  "Navigate to [place]"   → Google Maps
+  "Play [song/artist]"    → YouTube Music
+  "Search [topic]"        → Google Search
+  "Weather in [city]"     → Current weather
+  "Open YouTube/Instagram/etc"
+  "Set alarm at 7am"
+  "Timer 5 minutes"
+  "Flashlight on/off"
+  "Translate [text] to [language]"
+  "Calculate [math]"
+  "Email [name] about [subject]"
+
+NOTE: Voice recognition works best in:
+  ✅ Chrome (Android) 
+  ✅ Samsung Internet
+  ✅ Edge (Android)
+  ❌ Firefox (not supported)
+  ⚠️  Safari iOS (limited support)
+
+════════════════════════════════════════════
